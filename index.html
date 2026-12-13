@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f5">
+<title>Мой бюджет</title>
+<meta name="apple-mobile-web-app-title" content="Мой бюджет">
+<meta name="application-name" content="Мой бюджет">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main class="app">
+
+  <p class="notice" id="notice" role="status" hidden></p>
+  <p class="backup-note" id="backupNote" hidden></p>
+
+  <header class="top">
+    <div class="top-title">
+      <p class="hello">Здравствуйте, Рахат</p>
+      <h1>Мой бюджет</h1>
+    </div>
+    <div class="top-actions">
+      <button class="reset" id="download" type="button">Скачать копию</button>
+      <button class="reset" id="restore" type="button">Загрузить копию</button>
+      <button class="reset" id="reset" type="button">Сбросить</button>
+      <input id="restoreFile" type="file" accept="application/json,.json" hidden>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Разделы">
+    <button class="tab is-active" id="tabMain" type="button" data-view="main" aria-pressed="true">Главная</button>
+    <button class="tab" id="tabSpend" type="button" data-view="spend" aria-pressed="false">Траты</button>
+  </nav>
+
+  <div id="view-main">
+
+    <section class="card">
+      <h2>Доходы и жильё</h2>
+
+      <label class="field">
+        <span class="label">Зарплата за месяц</span>
+        <span class="money-field">
+          <input id="salary" class="money" type="text" inputmode="numeric" autocomplete="off" value="330 000">
+          <span class="cur">₸</span>
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="label">Квартира / жильё</span>
+        <span class="money-field">
+          <input id="housing" class="money" type="text" inputmode="numeric" autocomplete="off" value="170 000">
+          <span class="cur">₸</span>
+        </span>
+      </label>
+
+      <p class="hint" id="hint">На категории остаётся 160 000 ₸</p>
+    </section>
+
+    <section class="card day">
+      <div class="day-head">
+        <h2>Можно тратить сегодня</h2>
+        <span class="badge" id="dayBadge">—</span>
+      </div>
+      <p class="day-value" id="dayValue">—</p>
+      <p class="day-note" id="dayNote">План минус траты, делённый на оставшиеся дни</p>
+    </section>
+
+    <section class="card">
+      <h2>Итог месяца</h2>
+      <p class="sub" id="sumMonth">Траты за этот месяц</p>
+      <div class="totals summary">
+        <div class="total-row">
+          <span>Потрачено всего</span>
+          <b id="sumSpent">0 ₸</b>
+        </div>
+        <div class="total-row">
+          <span>Ушло в подушку</span>
+          <b id="sumCushion">0 ₸</b>
+        </div>
+        <div class="total-row">
+          <span>Осталось до цели подушки</span>
+          <b id="sumGoalLeft">900 000 ₸</b>
+        </div>
+      </div>
+      <p class="entry-note muted" id="sumNote"></p>
+    </section>
+
+    <section class="card report">
+      <div class="card-head">
+        <div>
+          <h2>Отчёт за месяц</h2>
+          <p class="sub" id="reportMonth">Траты за этот месяц</p>
+        </div>
+      </div>
+      <p class="report-total" id="reportTotal">Потрачено 0 ₸</p>
+      <div class="report-cats" id="reportCats"></div>
+      <p class="report-line" id="reportOver"></p>
+      <p class="report-line" id="reportTop"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h2>Категории</h2>
+          <p class="sub" id="monthLabel">Траты за этот месяц</p>
+        </div>
+        <p class="sub" id="restLabel">Остаток: 160 000 ₸</p>
+      </div>
+
+      <div id="categories" class="cats"></div>
+
+      <button class="cta" id="goSpend" type="button">Записать трату</button>
+
+      <div class="totals spend-totals">
+        <div class="total-row">
+          <span>План на месяц</span>
+          <b id="planTotal">160 000 ₸</b>
+        </div>
+        <div class="total-row">
+          <span>Потрачено по всем категориям</span>
+          <b id="spentTotal">0 ₸</b>
+        </div>
+        <div class="total-row">
+          <span>Осталось по плану</span>
+          <b id="spendLeft">160 000 ₸</b>
+        </div>
+        <p class="warn" id="spendWarn" hidden>Потрачено больше плана</p>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Распределение</h2>
+      <div class="donut-wrap">
+        <div class="donut" id="donut">
+          <svg viewBox="0 0 200 200" role="img" aria-label="Круговая диаграмма распределения">
+            <circle class="donut-bg" cx="100" cy="100" r="80"></circle>
+            <g id="donut-segments" transform="rotate(-90 100 100)"></g>
+          </svg>
+          <div class="donut-center">
+            <p class="donut-label">Распределено</p>
+            <p class="donut-value" id="donutValue">160 000 ₸</p>
+            <p class="donut-under" id="donutUnder">из 160 000 ₸</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="legend" id="legend"></div>
+
+      <div class="totals">
+        <div class="total-row">
+          <span>Распределено</span>
+          <b id="totalDistributed">160 000 ₸</b>
+        </div>
+        <div class="total-row">
+          <span>Осталось нераспределённым</span>
+          <b id="totalLeft">0 ₸</b>
+        </div>
+        <p class="warn" id="warn" hidden>Распределено больше, чем есть</p>
+      </div>
+    </section>
+
+    <section class="card goal" id="cushionGoal">
+      <div class="goal-head">
+        <h2>Подушка безопасности</h2>
+        <span class="badge" id="cushionMonths">—</span>
+      </div>
+      <p class="goal-note" id="cushionNote">Цель: 3 месяца обычной жизни (около 300 000 ₸ в месяц)</p>
+
+      <div class="progress"><span id="cushionBar" style="width:0%"></span></div>
+      <div class="goal-stats">
+        <span id="cushionSavedLabel">0 ₸</span>
+        <span id="cushionGoalLabel">900 000 ₸</span>
+      </div>
+
+      <label class="field">
+        <span class="label">Уже накоплено</span>
+        <span class="money-field">
+          <input id="cushionSaved" class="money" type="text" inputmode="numeric" autocomplete="off" value="0">
+          <span class="cur">₸</span>
+        </span>
+      </label>
+
+      <ul class="facts">
+        <li><span>Осталось накопить</span><b id="cushionLeft">900 000 ₸</b></li>
+        <li><span>Взнос в месяц</span><b id="cushionMonthly">40 000 ₸</b></li>
+        <li><span>Срок до цели</span><b id="cushionTime">—</b></li>
+      </ul>
+    </section>
+
+    <section class="card goal">
+      <div class="goal-head">
+        <h2>Путешествия</h2>
+        <span class="badge" id="travelMonths">—</span>
+      </div>
+      <p class="goal-note" id="travelNote">Цель: 400 000 ₸</p>
+
+      <div class="progress"><span id="travelBar" style="width:0%"></span></div>
+      <div class="goal-stats">
+        <span id="travelSavedLabel">0 ₸</span>
+        <span id="travelGoalLabel">400 000 ₸</span>
+      </div>
+
+      <label class="field">
+        <span class="label">Сумма цели</span>
+        <span class="money-field">
+          <input id="travelTarget" class="money" type="text" inputmode="numeric" autocomplete="off" value="400 000">
+          <span class="cur">₸</span>
+        </span>
+      </label>
+
+      <label class="field">
+        <span class="label">Уже накоплено</span>
+        <span class="money-field">
+          <input id="travelSaved" class="money" type="text" inputmode="numeric" autocomplete="off" value="0">
+          <span class="cur">₸</span>
+        </span>
+      </label>
+
+      <ul class="facts">
+        <li><span>Осталось накопить</span><b id="travelLeft">400 000 ₸</b></li>
+        <li><span>Взнос в месяц</span><b id="travelMonthly">15 000 ₸</b></li>
+        <li><span>Срок до цели</span><b id="travelTime">—</b></li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>История по месяцам</h2>
+        <p class="sub" id="histCount"></p>
+      </div>
+      <div class="history" id="history"></div>
+    </section>
+  </div>
+
+  <div id="view-spend" hidden>
+
+    <section class="card">
+      <h2>Новая трата</h2>
+
+      <label class="field">
+        <span class="label">Сумма</span>
+        <span class="money-field big">
+          <input id="quickAmount" class="money" type="text" inputmode="numeric" autocomplete="off" placeholder="0" aria-label="Сумма траты">
+          <span class="cur">₸</span>
+        </span>
+      </label>
+
+      <p class="label tiles-label">Категория</p>
+      <div class="tiles" id="quickTiles"></div>
+
+      <button id="quickAdd" class="quick-add big" type="button">Добавить</button>
+      <p class="quick-note" id="quickNote" aria-live="polite"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>Траты за месяц</h2>
+        <p class="sub" id="entriesCount"></p>
+      </div>
+      <div class="filters">
+        <label class="filter-field">
+          <span class="label">Поиск</span>
+          <input id="entrySearch" class="input" type="search" placeholder="Сумма или слово" autocomplete="off" aria-label="Поиск по сумме или слову">
+        </label>
+        <label class="filter-field">
+          <span class="label">Категория</span>
+          <select id="entryCat" class="select" aria-label="Фильтр по категории"></select>
+        </label>
+      </div>
+      <button class="reset filter-clear" id="filterClear" type="button" hidden>Сбросить фильтр</button>
+      <div class="entries" id="entries"></div>
+      <p class="entry-note" id="spendNote"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h2>По категориям</h2>
+        <p class="sub" id="catBarsMonth"></p>
+      </div>
+      <div id="catBars" class="cbars"></div>
+    </section>
+
+    <p class="link-hint">Траты можно добавить ссылкой от помощника.</p>
+  </div>
+
+  <p class="foot">Данные хранятся только на этом устройстве.</p>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>
