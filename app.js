@@ -7,13 +7,14 @@
   var CUSHION_NOTE = 'Цель: 3 месяца обычной жизни (около 300 000 \u20B8 в месяц)';
 
   var CATEGORIES = [
-    { id: 'cushion',   name: 'Подушка безопасности', color: '#0b3f3b', def: 40000, mandatory: true },
+    { id: 'cushion',   name: 'Подушка безопасности', color: '#0b3f3b', def: 30000, mandatory: true },
+    { id: 'debts',     name: 'Долги и кредиты',      color: '#7a2e2e', def: 34444, mandatory: true },
     { id: 'food',      name: 'Продукты',             color: '#0f5a52', def: 35000, mandatory: true },
-    { id: 'cafe',      name: 'Кафе и рестораны',     color: '#137367', def: 15000, mandatory: false },
-    { id: 'transport', name: 'Транспорт',            color: '#1a8d7c', def: 15000, mandatory: true  },
-    { id: 'shopping',  name: 'Покупки',              color: '#2aa694', def: 15000, mandatory: false },
-    { id: 'travel',    name: 'Путешествия',          color: '#3fb3a1', def: 15000, mandatory: false },
-    { id: 'invest',    name: 'Накопления и инвестиции', color: '#5cc0b0', def: 15000, mandatory: false },
+    { id: 'cafe',      name: 'Кафе и рестораны',     color: '#137367', def: 12000, mandatory: false },
+    { id: 'transport', name: 'Транспорт',            color: '#1a8d7c', def: 12000, mandatory: true  },
+    { id: 'shopping',  name: 'Покупки',              color: '#2aa694', def: 8000, mandatory: false },
+    { id: 'travel',    name: 'Путешествия',          color: '#3fb3a1', def: 8000, mandatory: false },
+    { id: 'invest',    name: 'Накопления и инвестиции', color: '#5cc0b0', def: 10000, mandatory: false },
     { id: 'fun',       name: 'Развлечения и личное', color: '#7fcabd', def: 10000, mandatory: false }
   ];
 
@@ -21,12 +22,12 @@
     salary: 330000,
     housing: 170000,
     amounts: {
-      cushion: 40000, food: 35000, cafe: 15000, transport: 15000,
-      shopping: 15000, travel: 15000, invest: 15000, fun: 10000
+      cushion: 30000, debts: 34444, food: 35000, cafe: 12000, transport: 12000,
+      shopping: 8000, travel: 8000, invest: 10000, fun: 10000
     },
     goals: { cushionSaved: 0, travelTarget: 400000, travelSaved: 0 },
     spentMonth: currentMonthKey(),
-    spent: { cushion: 0, food: 0, cafe: 0, transport: 0, shopping: 0, travel: 0, invest: 0, fun: 0 },
+    spent: { cushion: 0, debts: 0, food: 0, cafe: 0, transport: 0, shopping: 0, travel: 0, invest: 0, fun: 0 },
     quickCat: 'food',
     lastExportAt: '',
     history: [],
@@ -37,6 +38,12 @@
   var FALLBACK_CAT = 'fun';
 
   var CAT_ALIASES = {
+    'долги и кредиты': 'debts',
+    'долг': 'debts',
+    'долги': 'debts',
+    'кредит': 'debts',
+    'кредиты': 'debts',
+    'платеж по кредиту': 'debts',
     'личное': 'fun',
     'развлечения': 'fun',
     'кафе': 'cafe',
@@ -156,7 +163,8 @@
         id: typeof e.id === 'string' && e.id ? e.id : uid(),
         cat: e.cat,
         amount: amount,
-        at: e.at
+        at: e.at,
+        note: typeof e.note === 'string' ? e.note.slice(0, 60) : ''
       });
     });
     out.sort(function (a, b) { return a.at < b.at ? 1 : -1; });
@@ -250,8 +258,45 @@
           base.spent[c.id] = num(saved.spent[c.id], 0);
         });
       }
+      migrateDebts(base, saved);
     }
     return base;
+  }
+
+  /* Старое состояние без категории долгов: добавляем её и переносим платежи. */
+  function migrateDebts(base, saved) {
+    var hasDebts = false;
+    if (saved.amounts && typeof saved.amounts === 'object' &&
+        Object.prototype.hasOwnProperty.call(saved.amounts, 'debts')) {
+      hasDebts = true;
+    }
+    if (hasDebts) return;
+
+    var oldPlan = 0;
+    ['cushion', 'food', 'cafe', 'transport', 'shopping', 'travel', 'invest', 'fun']
+      .forEach(function (id) {
+        oldPlan += num(saved.amounts && saved.amounts[id], 0);
+      });
+
+    base.amounts.debts = 34444;
+    if (oldPlan === 160000) {
+      base.amounts.cushion = 30000;
+      base.amounts.food = 35000;
+      base.amounts.cafe = 12000;
+      base.amounts.transport = 12000;
+      base.amounts.shopping = 8000;
+      base.amounts.travel = 8000;
+      base.amounts.invest = 10000;
+      base.amounts.fun = 10000;
+    }
+
+    base.entries.forEach(function (e) {
+      if (e.cat !== 'shopping') return;
+      if (!/долг|кредит/i.test(e.note || '')) return;
+      e.cat = 'debts';
+      base.spent.debts = (base.spent.debts || 0) + e.amount;
+      base.spent.shopping = Math.max(0, (base.spent.shopping || 0) - e.amount);
+    });
   }
 
   function save() {
@@ -390,7 +435,8 @@
       var date = document.createElement('span');
       date.className = 'entry-date';
       var d = new Date(entry.at);
-      date.textContent = d.getDate() + ' ' + MONTHS_GEN[d.getMonth()];
+      date.textContent = d.getDate() + ' ' + MONTHS_GEN[d.getMonth()] +
+        (entry.note ? ' · ' + entry.note : '');
 
       main.appendChild(name);
       main.appendChild(date);
@@ -1518,7 +1564,8 @@
           id: id,
           cat: catIdByName(item.category),
           amount: amount,
-          at: when.toISOString()
+          at: when.toISOString(),
+          note: typeof item.note === 'string' ? item.note.slice(0, 60) : ''
         });
       });
     }
@@ -1546,7 +1593,9 @@
     }
 
     accept.forEach(function (item) {
-      state.entries.unshift({ id: item.id, cat: item.cat, amount: item.amount, at: item.at });
+      state.entries.unshift({
+        id: item.id, cat: item.cat, amount: item.amount, at: item.at, note: item.note || ''
+      });
       state.spent[item.cat] = (state.spent[item.cat] || 0) + item.amount;
       state.importedIds.unshift(item.id);
     });
