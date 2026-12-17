@@ -1,9 +1,10 @@
-var CACHE = 'moy-byudzhet-v4';
+var CACHE = 'moy-byudzhet-v5';
 var FILES = [
   './',
   './index.html',
   './styles.css',
   './app.js',
+  './debt-move.js',
   './manifest.webmanifest',
   './icon-192.png',
   './icon-512.png',
